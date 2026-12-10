@@ -24,8 +24,8 @@
       typeof hit.accent === 'boolean';
   }
 
-  function assignTenor(plan, instrument = 'tenor') {
-    const phrase = instrument === 'tenor' ? tenorPhrase : instruments[instrument];
+  function assignTenor(plan, instrument = 'tenor', pad) {
+    const phrase = pad ? [pad] : instrument === 'tenor' ? tenorPhrase : instruments[instrument];
     let next = 0;
     for (const beat of plan) {
       for (const event of beat.events) {
@@ -128,18 +128,24 @@
       label.hidden = true;
     }
     label.append('楽器 ', instrument);
+    const bassLabel = document.createElement('label');
+    const bassNumber = document.createElement('select');
+    bassNumber.setAttribute('aria-label', '担当するBD');
+    for (const id of bass) bassNumber.add(new Option(drums[id].label, id));
+    bassLabel.append('担当 ', bassNumber);
     const pads = document.createElement('div');
     const hint = document.createElement('small');
     hint.textContent = '「タップ」は弱く、「強打」はアクセント。複数の指で同時に押せます。';
-    host.replaceChildren(label, hint, pads);
+    host.replaceChildren(label, bassLabel, hint, pads);
     const release = new WeakMap();
     const pendingTouches = new Map();
 
     function render() {
       pendingTouches.clear();
+      bassLabel.hidden = instrument.value !== 'bass' || !!fixedPad;
       pads.className = 'touch-pads ' + instrument.value;
       pads.replaceChildren();
-      for (const drum of fixedPad ? [fixedPad] : instruments[instrument.value]) {
+      for (const drum of fixedPad ? [fixedPad] : instrument.value === 'bass' ? [bassNumber.value] : instruments[instrument.value]) {
         const part = document.createElement('div');
         part.className = 'touch-pad';
         part.dataset.surface = drum;
@@ -189,8 +195,9 @@
     pads.addEventListener('contextmenu', event => event.preventDefault());
     instrument.onchange = () => {
       render();
-      onInstrument(instrument.value);
+      onInstrument(instrument.value, instrument.value === 'bass' ? bassNumber.value : undefined);
     };
+    bassNumber.onchange = instrument.onchange;
     render();
   }
 
