@@ -28,6 +28,7 @@ function remotePadHit(hit){
   touchDrums.play(ac,[ac.destination,recordAudio],hit);
 }
 touchDrums.mount($('touchPanel'),{
+  needsGesture:()=>ac?.state!=='running',
   async onHit(hit){
     if(ac?.state!=='running')await unlock();
     touchDrums.play(ac,[ac.destination,recordAudio],hit);

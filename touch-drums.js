@@ -117,7 +117,7 @@
     return [tone, noise];
   }
 
-  function mount(host, {onHit, onInstrument = () => {}, fixedInstrument, fixedPad}) {
+  function mount(host, {onHit, onInstrument = () => {}, fixedInstrument, fixedPad, needsGesture = () => false}) {
     host.classList.add('touch-drums');
     const label = document.createElement('label');
     const instrument = document.createElement('select');
@@ -133,8 +133,10 @@
     hint.textContent = '「タップ」は弱く、「強打」はアクセント。複数の指で同時に押せます。';
     host.replaceChildren(label, hint, pads);
     const release = new WeakMap();
+    const pendingTouches = new Map();
 
     function render() {
+      pendingTouches.clear();
       pads.className = 'touch-pads ' + instrument.value;
       pads.replaceChildren();
       for (const drum of fixedPad ? [fixedPad] : instruments[instrument.value]) {
@@ -171,8 +173,16 @@
       const button = event.target.closest('button[data-drum]');
       if (!button || event.button !== 0) return;
       event.preventDefault();
+      // A touch pointerup is a user activation on browsers that gate audio.
+      if (event.pointerType === 'touch' && needsGesture()) pendingTouches.set(event.pointerId, button);
+      else strike(button);
+    });
+    pads.addEventListener('pointerup', event => {
+      const button = pendingTouches.get(event.pointerId);
+      pendingTouches.delete(event.pointerId);
       strike(button);
     });
+    pads.addEventListener('pointercancel', event => pendingTouches.delete(event.pointerId));
     pads.addEventListener('click', event => {
       if (event.detail === 0) strike(event.target.closest('button[data-drum]'));
     });

@@ -34,3 +34,5 @@
 .touch-pads.cymbal button { background: repeating-radial-gradient(ellipse at center,#ebc775 0 5px,#ddaf56 6px 8px); }
 .touch-pads.cymbal button.hit { background: #63dcad; }
 .touch-pads.cymbal button[data-accent="true"].hit { background: #ffe376; }
+
+#playPage.touch-mode:not(.game-running) #canvasSlot { display: none; }

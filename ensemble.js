@@ -55,7 +55,7 @@
     renderedSeat = selected?.id;
     if (!selected) { $('ensemble-pads').replaceChildren(); return; }
     const seat = selected;
-    drums.mount($('ensemble-pads'), {fixedInstrument: seat.kit, fixedPad: seat.pad, async onHit(hit) {
+    drums.mount($('ensemble-pads'), {fixedInstrument: seat.kit, fixedPad: seat.pad, needsGesture: () => audio?.state !== 'running', async onHit(hit) {
       if (audio?.state !== 'running') await unlock();
       if (selected !== seat || !allowed(seat, hit)) return;
       play(hit);
