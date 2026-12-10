@@ -9,8 +9,13 @@
     3: {label: '3', pitch: 163},
     4: {label: '4', pitch: 135},
     S: {label: 'S スポック', pitch: 320},
+    crash: {label: 'クラッシュ', pitch: 610, cymbal: true, decay: 0.36},
+    closed: {label: 'クローズ', pitch: 610, cymbal: true, decay: 0.045},
   };
-  const instruments = {snare: ['L', 'R'], tenor: ['S', '4', '2', '1', '3']};
+  const bass = Array.from({length: 8}, (_, i) => 'B' + (i + 1));
+  bass.forEach((id, i) => { drums[id] = {label: 'BD ' + (i + 1), pitch: 124 - 9 * i, bass: true}; });
+  const instruments = {snare: ['L', 'R'], tenor: ['4', '2', '1', '3', 'S'], bass, cymbal: ['crash', 'closed']};
+  const instrumentLabels = {snare: 'スネア', tenor: 'テナー', bass: 'BD', cymbal: 'シンバル'};
   const tenorPhrase = ['1', '2', '3', '1', 'S', '2', '4', '3'];
   const noiseBuffers = new WeakMap();
 
@@ -19,11 +24,12 @@
       typeof hit.accent === 'boolean';
   }
 
-  function assignTenor(plan) {
+  function assignTenor(plan, instrument = 'tenor') {
+    const phrase = instrument === 'tenor' ? tenorPhrase : instruments[instrument];
     let next = 0;
     for (const beat of plan) {
       for (const event of beat.events) {
-        if (!event.rest && !event.tieIn) event.drum = tenorPhrase[next++ % tenorPhrase.length];
+        if (!event.rest && !event.tieIn) event.drum = phrase[next++ % phrase.length];
       }
     }
     return plan;
@@ -69,17 +75,18 @@
   function play(context, destinations, hit, time = context.currentTime) {
     const drum = drums[hit.drum];
     const peak = hit.accent ? 0.48 : 0.13;
+    const duration = drum.decay || (drum.bass ? 0.23 : 0.09);
     const tone = context.createOscillator();
     const body = context.createGain();
     tone.type = 'sine';
     tone.frequency.setValueAtTime(drum.pitch * 1.15, time);
     tone.frequency.exponentialRampToValueAtTime(drum.pitch, time + 0.035);
-    body.gain.setValueAtTime(peak * (drum.snare ? 0.22 : 0.8), time);
-    body.gain.exponentialRampToValueAtTime(0.001, time + 0.105);
+    body.gain.setValueAtTime(peak * (drum.cymbal ? 0.015 : drum.snare ? 0.22 : 0.8), time);
+    body.gain.exponentialRampToValueAtTime(0.001, time + duration * 0.95);
 
     let buffer = noiseBuffers.get(context);
     if (!buffer) {
-      buffer = context.createBuffer(1, Math.ceil(context.sampleRate * 0.09), context.sampleRate);
+      buffer = context.createBuffer(1, Math.ceil(context.sampleRate * 0.37), context.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
       noiseBuffers.set(context, buffer);
@@ -88,10 +95,10 @@
     const filter = context.createBiquadFilter();
     const attack = context.createGain();
     noise.buffer = buffer;
-    filter.type = 'bandpass';
-    filter.frequency.value = drum.snare ? 2150 : 1100 + drum.pitch * 2;
-    attack.gain.setValueAtTime(peak * (drum.snare ? 1 : 0.25), time);
-    attack.gain.exponentialRampToValueAtTime(0.001, time + (drum.snare ? 0.075 : 0.027));
+    filter.type = drum.cymbal ? 'highpass' : 'bandpass';
+    filter.frequency.value = drum.cymbal ? 3100 : drum.snare ? 2150 : drum.bass ? 1000 : 1100 + drum.pitch * 2;
+    attack.gain.setValueAtTime(peak * (drum.cymbal || drum.snare ? 1 : drum.bass ? 0.13 : 0.25), time);
+    attack.gain.exponentialRampToValueAtTime(0.001, time + (drum.cymbal ? duration * 0.98 : drum.snare ? 0.075 : 0.027));
 
     tone.connect(body);
     noise.connect(filter).connect(attack);
@@ -105,18 +112,21 @@
     noise.onended = () => attack.disconnect();
     tone.start(time);
     noise.start(time);
-    tone.stop(time + 0.11);
-    noise.stop(time + 0.09);
+    tone.stop(time + duration);
+    noise.stop(time + (drum.cymbal ? duration : 0.09));
     return [tone, noise];
   }
 
-  function mount(host, {onHit, onInstrument = () => {}}) {
+  function mount(host, {onHit, onInstrument = () => {}, fixedInstrument, fixedPad}) {
     host.classList.add('touch-drums');
     const label = document.createElement('label');
     const instrument = document.createElement('select');
     instrument.setAttribute('aria-label', 'タッチ演奏の楽器');
-    instrument.add(new Option('スネアドラム', 'snare'));
-    instrument.add(new Option('テナードラム', 'tenor'));
+    for (const [value, name] of Object.entries(instrumentLabels)) instrument.add(new Option(name, value));
+    if (fixedInstrument) {
+      instrument.value = fixedInstrument;
+      label.hidden = true;
+    }
     label.append('楽器 ', instrument);
     const pads = document.createElement('div');
     const hint = document.createElement('small');
@@ -127,7 +137,7 @@
     function render() {
       pads.className = 'touch-pads ' + instrument.value;
       pads.replaceChildren();
-      for (const drum of instruments[instrument.value]) {
+      for (const drum of fixedPad ? [fixedPad] : instruments[instrument.value]) {
         const part = document.createElement('div');
         part.className = 'touch-pad';
         part.dataset.surface = drum;
@@ -174,7 +184,7 @@
     render();
   }
 
-  const api = {validHit, assignTenor, judge, play, mount};
+  const api = {validHit, assignTenor, judge, play, mount, instruments, instrumentLabels};
   root.EchoTouchDrums = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(globalThis);

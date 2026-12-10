@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ECHO DRUM | アンサンブル</title>
+<link rel="stylesheet" href="./touch-drums.css">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#101116;color:#f4f4f5;font:15px system-ui;padding:16px}
+main{max-width:620px;margin:auto}h1{margin:.4em 0;color:#f6d44c}
+a{color:#f6d44c}section,form{padding:14px;margin:12px 0;background:#20232b;border-radius:12px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button,input,select{font:inherit;min-height:44px;border:1px solid #565b69;border-radius:8px;background:#303644;color:white;padding:7px 10px}
+input{width:100%}button:disabled{opacity:.5}button:focus-visible,select:focus-visible{outline:2px solid #f6d44c}
+#invite-qr{background:white;width:max-content;margin-top:8px;padding:8px;border-radius:8px}
+#seat{max-width:100%}#players{padding-left:22px}
+</style>
+</head>
+<body><main>
+<nav><a href="./">個人練習</a> · <a href="./session.html">2人ビデオ練習</a></nav>
+<h1>4人アンサンブル</h1>
+<p>最大4人で、20の担当枠から選んで自由に演奏できます。</p>
+<form id="join-form">
+  <button type="button" id="create-room">ルームを作る</button>
+  <label>招待URLまたはルームID <input id="room-id" autocomplete="off" maxlength="300"></label>
+  <button id="join-room">参加</button>
+</form>
+<p id="room-status" role="status">ルームを作るか、招待URLで参加してください。</p>
+<section id="room" hidden>
+  <div class="row"><strong id="capacity"></strong><button id="leave-room">退出</button></div>
+  <div id="invite-box" hidden>
+    <label>招待URL <input id="invite-link" readonly></label>
+    <button id="copy-link">コピー</button>
+    <div id="invite-qr" hidden></div>
+  </div>
+  <label>担当パート <select id="seat" disabled></select></label>
+  <ul id="players"></ul>
+  <p id="announcements" role="status"></p>
+  <div id="ensemble-pads"></div>
+  <small>各端末から打音を送ります。届くタイミングは回線によって前後します。</small>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="./touch-drums.js"></script>
+<script src="./ensemble.js"></script>
+</body></html>
